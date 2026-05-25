@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Pagamento PIX — Mercado Pago (Produção)</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #051226 0%, #0b1220 100%);
+    font-family: 'Poppins', system-ui, sans-serif;
+    color: #fff;
+    padding: 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    backdrop-filter: blur(2px);
+    border-radius: 28px;
+    padding: 24px 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    flex: 1 1 320px;
+    min-width: 280px;
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
+  }
+  .label {
+    color: #9aa4b2;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+  }
+  .value-input-area {
+    width: 100%;
+    background: #0a0f1a;
+    border-radius: 48px;
+    padding: 8px 16px;
+    border: 1px solid #2a3a44;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #valorInput {
+    background: transparent;
+    border: none;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #00e08a;
+    text-align: center;
+    width: 100%;
+    outline: none;
+    font-family: monospace;
+    letter-spacing: 1px;
+  }
+  .valor-range {
+    font-size: 0.7rem;
+    color: #6c7a8e;
+    margin-top: 4px;
+  }
+  .pay-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 14px;
+    border-radius: 44px;
+    border: none;
+    background: #00e08a;
+    color: #001d12;
+    font-weight: 800;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 8px 20px rgba(0,224,138,0.2);
+  }
+  .pay-btn:active { transform: scale(0.97); }
+  .pay-btn:disabled {
+    opacity: 0.5;
+    transform: none;
+    cursor: not-allowed;
+  }
+  .small {
+    font-size: 0.75rem;
+    color: #9aa4b2;
+    margin-top: 8px;
+  }
+  .right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+  .qr-box {
+    background: #fff;
+    border-radius: 20px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 220px;
+    height: 220px;
+    box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+  }
+  .qr-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+  .pix-copy-area {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 20px;
+    padding: 12px;
+    backdrop-filter: blur(4px);
+    margin-top: 4px;
+    border: 1px solid rgba(0,224,138,0.2);
+  }
+  .pix-label {
+    font-size: 0.7rem;
+    color: #00e08a;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .pix-payload-wrapper {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: #0c1422;
+    border-radius: 60px;
+    padding: 4px 8px 4px 16px;
+    border: 1px solid #2a3a44;
+  }
+  .pix-payload {
+    flex: 1;
+    font-size: 0.7rem;
+    font-family: monospace;
+    background: transparent;
+    border: none;
+    color: #c8f0e4;
+    padding: 10px 0;
+    outline: none;
+    white-space: nowrap;
+    overflow-x: auto;
+    cursor: pointer;
+  }
+  .copy-btn {
+    background: #0070f3;
+    border: none;
+    color: white;
+    font-weight: bold;
+    padding: 8px 18px;
+    border-radius: 40px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:active { transform: scale(0.95); }
+  .payment-status {
+    padding: 8px 14px;
+    border-radius: 40px;
+    background: rgba(255,255,255,0.03);
+    color: #9aa4b2;
+    font-size: 0.85rem;
+    font-weight: 500;
+    width: 100%;
+  }
+  .success {
+    background: linear-gradient(90deg, rgba(0,255,130,0.12), rgba(0,200,100,0.05));
+    color: #b3ffd8;
+    border: 1px solid rgba(0,255,160,0.2);
+  }
+  /* seven segment */
+  .seven {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    background: #03060e88;
+    padding: 8px 14px;
+    border-radius: 48px;
+  }
+  .digit {
+    position: relative;
+    width: 32px;
+    height: 52px;
+  }
+  .segment {
+    position: absolute;
+    background: rgba(0, 255, 160, 0.15);
+    border-radius: 3px;
+    transition: background 0.1s;
+  }
+  .seg-a { top: 2px; left: 4px; right: 4px; height: 7px; }
+  .seg-b { top: 6px; right: 0; width: 7px; height: 19px; }
+  .seg-c { bottom: 8px; right: 0; width: 7px; height: 19px; }
+  .seg-d { bottom: 2px; left: 4px; right: 4px; height: 7px; }
+  .seg-e { bottom: 8px; left: 0; width: 7px; height: 19px; }
+  .seg-f { top: 6px; left: 0; width: 7px; height: 19px; }
+  .seg-g { top: 22px; left: 4px; right: 4px; height: 7px; }
+  .on {
+    background: linear-gradient(135deg, #00ffa0, #00cc88);
+    box-shadow: 0 0 8px #00ffa0;
+  }
+  .colon { width: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #00ffa0; box-shadow: 0 0 6px #00ffa0; transition: opacity 0.2s; }
+  #btnCancel {
+    background: #ff5a5a;
+    box-shadow: none;
+    margin-top: 4px;
+  }
+  @media (max-width: 720px) {
+    .qr-box { width: 180px; height: 180px; }
+    .digit { width: 26px; height: 44px; }
+    #valorInput { font-size: 1.8rem; }
+  }
+  @media (max-width: 480px) {
+    .digit { width: 22px; height: 38px; }
+    .seven { gap: 6px; }
+    .pix-payload { font-size: 0.55rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Coluna esquerda: valor com máscara -->
+  <div class="panel left">
+    <div class="label">💰 Valor (R$)</div>
+    <div class="value-input-area">
+      <input type="text" id="valorInput" value="2,00" inputmode="decimal">
+    </div>
+    <div class="valor-range">De R$ 0,01 até R$ 1.000.000,00</div>
+    <button class="pay-btn" id="btnPay">⚡ PAGAR COM PIX</button>
+    <div class="small">Ambiente de PRODUÇÃO — Transações reais</div>
+  </div>
+
+  <!-- Coluna direita: QR, timer, copia e cola -->
+  <div class="panel right">
+    <div class="label">📲 PIX | QR Code</div>
+    <div class="qr-box" id="qrBox">
+      <div style="color:#9aa4b2; font-size:0.85rem;">QR aparecerá aqui</div>
+    </div>
+
+    <div id="pixCopyContainer" style="display: none;" class="pix-copy-area">
+      <div class="pix-label">🔑 Código Pix (copia e cola)</div>
+      <div class="pix-payload-wrapper">
+        <input type="text" readonly id="pixPayloadInput" class="pix-payload" value="">
+        <button id="copyPixBtn" class="copy-btn">Copiar</button>
+      </div>
+      <div id="copyFeedback" class="copy-feedback" style="font-size:0.7rem; margin-top:6px;"></div>
+    </div>
+
+    <div class="payment-status" id="statusText">Aguardando pagamento...</div>
+
+    <div class="seven">
+      <div class="digit" id="d0"><div class="segment seg-a"></div><div class="segment seg-b"></div><div class="segment seg-c"></div><div class="segment seg-d"></div><div class="segment seg-e"></div><div class="segment seg-f"></div><div class="segment seg-g"></div></div>
+      <div class="digit" id="d1"><div class="segment seg-a"></div><div class="segment seg-b"></div><div class="segment seg-c"></div><div class="segment seg-d"></div><div class="segment seg-e"></div><div class="segment seg-f"></div><div class="segment seg-g"></div></div>
+      <div class="colon"><div class="dot" id="dotTop"></div><div class="dot" id="dotBottom"></div></div>
+      <div class="digit" id="d2"><div class="segment seg-a"></div><div class="segment seg-b"></div><div class="segment seg-c"></div><div class="segment seg-d"></div><div class="segment seg-e"></div><div class="segment seg-f"></div><div class="segment seg-g"></div></div>
+      <div class="digit" id="d3"><div class="segment seg-a"></div><div class="segment seg-b"></div><div class="segment seg-c"></div><div class="segment seg-d"></div><div class="segment seg-e"></div><div class="segment seg-f"></div><div class="segment seg-g"></div></div>
+    </div>
+
+    <button class="pay-btn" id="btnCancel">❌ CANCELAR PAGAMENTO</button>
+  </div>
+</div>
+
+<script>
+  // ==================== SUAS CREDENCIAIS DE PRODUÇÃO ====================
+  const MP_TOKEN = "APP_USR-cdc665eb-94d9-48b5-b71b-b88fb1cd4bb6";  // Access Token
+  // As demais credenciais (client_id/secret) são fornecidas, mas para API de pagamentos só o token é necessário.
+  const MP_BASE = "https://api.mercadopago.com";
+
+  // ==================== ESTADO GLOBAL ====================
+  let paymentId = null;
+  let pollInterval = null;
+  let countdownInterval = null;
+  let activePayment = false;
+  let remaining = 300;            // 5 minutos
+  let currentPixPayload = "";
+
+  // Elementos
+  const valorInput = document.getElementById('valorInput');
+  const btnPay = document.getElementById('btnPay');
+  const btnCancel = document.getElementById('btnCancel');
+  const qrBox = document.getElementById('qrBox');
+  const statusText = document.getElementById('statusText');
+  const pixCopyContainer = document.getElementById('pixCopyContainer');
+  const pixPayloadInput = document.getElementById('pixPayloadInput');
+  const copyPixBtn = document.getElementById('copyPixBtn');
+  const copyFeedback = document.getElementById('copyFeedback');
+
+  // ========== MÁSCARA DE VALOR (R$ 0,01 até 1.000.000,00) ==========
+  function formatMoneyBRL(value) {
+    // value em número (float)
+    let number = parseFloat(value);
+    if (isNaN(number)) number = 0;
+    number = Math.min(Math.max(number, 0.01), 1000000);
+    return number.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function parseInputToNumber(str) {
+    // Remove pontos de milhar, substitui vírgula por ponto
+    let cleaned = str.replace(/\./g, '').replace(',', '.');
+    let num = parseFloat(cleaned);
+    if (isNaN(num)) num = 0;
+    return Math.min(Math.max(num, 0.01), 1000000);
+  }
+
+  function applyMaskToInput() {
+    let raw = valorInput.value.replace(/[^\d,]/g, '');
+    if (raw === '') raw = '0,00';
+    let parts = raw.split(',');
+    let integerPart = parts[0].replace(/\D/g, '');
+    let decimalPart = parts[1] ? parts[1].slice(0,2) : '00';
+    if (integerPart === '') integerPart = '0';
+    let intNum = parseInt(integerPart, 10);
+    if (intNum > 1000000) intNum = 1000000;
+    integerPart = intNum.toString();
+    let formatted = integerPart + ',' + decimalPart.padEnd(2, '0');
+    valorInput.value = formatted;
+  }
+
+  function getAmountFromInput() {
+    let raw = valorInput.value;
+    let num = parseInputToNumber(raw);
+    if (num < 0.01) num = 0.01;
+    if (num > 1000000) num = 1000000;
+    return num;
+  }
+
+  valorInput.addEventListener('input', function(e) {
+    let raw = e.target.value;
+    raw = raw.replace(/[^\d,]/g, '');
+    let parts = raw.split(',');
+    let intPart = parts[0].replace(/\D/g, '');
+    if (intPart.length > 7) intPart = intPart.slice(0,7);
+    let decimalPart = parts[1] ? parts[1].slice(0,2) : '';
+    let newValue = intPart;
+    if (decimalPart !== '') newValue += ',' + decimalPart;
+    else if (raw.includes(',')) newValue += ',';
+    e.target.value = newValue;
+    applyMaskToInput();
+  });
+
+  valorInput.addEventListener('blur', function() {
+    let num = getAmountFromInput();
+    valorInput.value = formatMoneyBRL(num);
+  });
+
+  // Inicializar com R$ 2,00
+  valorInput.value = "2,00";
+
+  // ========== SEVEN SEGMENT ==========
+  const digitsMap = {
+    0: ['a','b','c','d','e','f'], 1: ['b','c'], 2: ['a','b','g','e','d'],
+    3: ['a','b','g','c','d'], 4: ['f','g','b','c'], 5: ['a','f','g','c','d'],
+    6: ['a','f','g','e','c','d'], 7: ['a','b','c'], 8: ['a','b','c','d','e','f','g'],
+    9: ['a','b','c','d','f','g']
+  };
+  function setDigit(elemId, num) {
+    const el = document.getElementById(elemId);
+    if (!el) return;
+    ['a','b','c','d','e','f','g'].forEach(s => {
+      const node = el.querySelector('.seg-' + s);
+      if (node) {
+        if (digitsMap[num] && digitsMap[num].includes(s)) node.classList.add('on');
+        else node.classList.remove('on');
+      }
+    });
+  }
+  function updateSevenSeg(seconds) {
+    if (seconds < 0) seconds = 0;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    setDigit('d0', Math.floor(mins / 10));
+    setDigit('d1', mins % 10);
+    setDigit('d2', Math.floor(secs / 10));
+    setDigit('d3', secs % 10);
+    const blink = (Math.floor(Date.now() / 500) % 2 === 0);
+    const dotTop = document.getElementById('dotTop');
+    const dotBottom = document.getElementById('dotBottom');
+    if (dotTop && dotBottom) {
+      dotTop.style.opacity = blink ? '1' : '0.3';
+      dotBottom.style.opacity = blink ? '1' : '0.3';
+    }
+  }
+
+  // animação contínua
+  let animFrame = null;
+  function startTimerAnimation() {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    function animate() {
+      updateSevenSeg(remaining);
+      animFrame = requestAnimationFrame(animate);
+    }
+    animate();
+  }
+
+  // ========== TIMER ==========
+  function stopCountdown() {
+    if (countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+  function startCountdown(seconds = 300) {
+    stopCountdown();
+    remaining = seconds;
+    updateSevenSeg(remaining);
+    countdownInterval = setInterval(() => {
+      if (remaining <= 0) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+        if (activePayment) {
+          statusText.innerText = '⏰ QR expirado (5 min). Gere um novo.';
+          stopPolling();
+          activePayment = false;
+          btnPay.disabled = false;
+          btnPay.textContent = 'PAGAR';
+          pixCopyContainer.style.display = 'none';
+        }
+      } else {
+        remaining--;
+        updateSevenSeg(remaining);
+      }
+    }, 1000);
+  }
+
+  // ========== POLLING ==========
+  async function checkPaymentStatus(paymentIdLocal) {
+    if (!paymentIdLocal) return null;
+    try {
+      const res = await fetch(`${MP_BASE}/v1/payments/${paymentIdLocal}`, {
+        headers: { 'Authorization': `Bearer ${MP_TOKEN}` }
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (err) { return null; }
+  }
+  function stopPolling() {
+    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+  }
+  function startPolling(paymentIdLocal) {
+    stopPolling();
+    pollInterval = setInterval(async () => {
+      const data = await checkPaymentStatus(paymentIdLocal);
+      if (!data) return;
+      const status = data.status;
+      if (status === 'approved') {
+        stopPolling();
+        stopCountdown();
+        activePayment = false;
+        btnPay.disabled = false;
+        btnPay.textContent = 'PAGAR';
+        statusText.innerHTML = `✅ Pagamento CONFIRMADO! Valor: R$ ${data.transaction_amount?.toFixed(2).replace('.',',')}`;
+        statusText.classList.add('success');
+        copyFeedback.innerText = "Pagamento aprovado! ✔️";
+        setTimeout(() => { if(copyFeedback) copyFeedback.innerText = ""; }, 4000);
+      } else if (status === 'rejected' || status === 'cancelled') {
+        stopPolling();
+        stopCountdown();
+        activePayment = false;
+        btnPay.disabled = false;
+        btnPay.textContent = 'PAGAR';
+        statusText.innerText = `❌ Pagamento ${status}. Tente novamente.`;
+        pixCopyContainer.style.display = 'none';
+      } else {
+        statusText.innerText = `⏳ Status: ${status} - Aguardando pagamento...`;
+      }
+    }, 3000);
+  }
+
+  // ========== RESET UI ==========
+  function resetUIPayment() {
+    stopPolling();
+    stopCountdown();
+    activePayment = false;
+    btnPay.disabled = false;
+    btnPay.textContent = 'PAGAR';
+    paymentId = null;
+    qrBox.innerHTML = '<div style="color:#9aa4b2; font-size:0.85rem;">QR aparecerá aqui</div>';
+    statusText.innerText = 'Aguardando pagamento...';
+    statusText.classList.remove('success');
+    pixCopyContainer.style.display = 'none';
+    currentPixPayload = "";
+    if(pixPayloadInput) pixPayloadInput.value = "";
+    copyFeedback.innerText = "";
+    remaining = 300;
+    updateSevenSeg(remaining);
+  }
+
+  // ========== CRIAÇÃO PAGAMENTO PIX ==========
+  async function createPaymentPix(amountVal) {
+    if (!MP_TOKEN || MP_TOKEN.includes("APP_USR-cdc665eb") === false) {
+      alert("Token de produção não configurado corretamente.");
+      return null;
+    }
+    const body = {
+      transaction_amount: parseFloat(amountVal),
+      description: "Pagamento via PIX - Loja Teste",
+      payment_method_id: "pix",
+      payer: { email: "cliente@example.com" }
+    };
+    try {
+      const res = await fetch(`${MP_BASE}/v1/payments`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${MP_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        console.error("Erro MP:", json);
+        alert(`Falha ao gerar PIX: ${json.message || "Verifique token/credenciais"}`);
+        return null;
+      }
+      return json;
+    } catch (err) {
+      console.error(err);
+      alert("Erro de rede: " + err.message);
+      return null;
+    }
+  }
+
+  function displayQRAndPayload(paymentData) {
+    const poi = paymentData.point_of_interaction || {};
+    const tx = poi.transaction_data || {};
+    const qrBase64 = tx.qr_code_base64;
+    const pixCode = tx.qr_code;
+    if (!qrBase64) {
+      qrBox.innerHTML = '<div style="color:red">Erro: QR não gerado</div>';
+      return false;
+    }
+    qrBox.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = 'data:image/png;base64,' + qrBase64;
+    img.alt = 'QR PIX';
+    qrBox.appendChild(img);
+    if (pixCode && typeof pixCode === 'string' && pixCode.length > 0) {
+      currentPixPayload = pixCode;
+      pixPayloadInput.value = pixCode;
+      pixCopyContainer.style.display = 'flex';
+      copyFeedback.innerText = "";
+    } else {
+      pixCopyContainer.style.display = 'none';
+    }
+    return true;
+  }
+
+  // ========== PAGAR ==========
+  async function handlePay() {
+    if (activePayment) {
+      resetUIPayment();
+    }
+    let amountValue = getAmountFromInput();
+    if (amountValue < 0.01) amountValue = 0.01;
+    if (amountValue > 1000000) amountValue = 1000000;
+    if (amountValue < 0.01) {
+      alert("Valor mínimo é R$ 0,01");
+      return;
+    }
+    btnPay.disabled = true;
+    btnPay.textContent = '🔄 Gerando QR...';
+    const payment = await createPaymentPix(amountValue);
+    if (!payment) {
+      btnPay.disabled = false;
+      btnPay.textContent = 'PAGAR';
+      return;
+    }
+    const paymentIdLocal = payment.id;
+    if (!paymentIdLocal) {
+      alert("ID do pagamento não retornado");
+      btnPay.disabled = false;
+      return;
+    }
+    const successRender = displayQRAndPayload(payment);
+    if (!successRender) {
+      btnPay.disabled = false;
+      btnPay.textContent = 'PAGAR';
+      return;
+    }
+    paymentId = paymentIdLocal;
+    activePayment = true;
+    statusText.innerText = '⏳ Aguardando pagamento PIX...';
+    statusText.classList.remove('success');
+    startCountdown(300);
+    startPolling(paymentIdLocal);
+    btnPay.disabled = false;
+    btnPay.textContent = 'PAGAR';
+  }
+
+  // ========== CANCELAR ==========
+  function handleCancel() {
+    if (activePayment) {
+      stopPolling();
+      stopCountdown();
+      activePayment = false;
+      resetUIPayment();
+      statusText.innerText = '❌ Pagamento cancelado.';
+    } else {
+      resetUIPayment();
+      statusText.innerText = 'Nenhum pagamento ativo.';
+    }
+  }
+
+  // ========== COPIAR PAYLOAD ==========
+  async function copyPixPayload() {
+    if (!currentPixPayload) {
+      copyFeedback.innerText = "Nenhum código disponível.";
+      setTimeout(() => { if(copyFeedback) copyFeedback.innerText = ""; }, 1500);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(currentPixPayload);
+      copyFeedback.innerText = "✅ Código Pix copiado!";
+      setTimeout(() => { if(copyFeedback) copyFeedback.innerText = ""; }, 2000);
+    } catch (err) {
+      copyFeedback.innerText = "❌ Erro ao copiar.";
+      setTimeout(() => { if(copyFeedback) copyFeedback.innerText = ""; }, 1500);
+    }
+  }
+
+  // ========== EVENTOS ==========
+  btnPay.onclick = handlePay;
+  btnCancel.onclick = handleCancel;
+  copyPixBtn.onclick = copyPixPayload;
+  if (pixPayloadInput) pixPayloadInput.onclick = copyPixPayload;
+
+  // Inicialização
+  startTimerAnimation();
+  resetUIPayment();
+
+  // Aviso de produção
+  console.log("Token de produção configurado. Certifique-se de que o site está rodando em HTTPS.");
+</script>
+</body>
+</html>
